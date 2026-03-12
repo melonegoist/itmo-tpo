@@ -1,0 +1,200 @@
+@startuml domain-model
+title Доменная модель — «Зафод мчится по дамогранским морям»
+
+' ═══════════════════════════════════════════
+'  Перечисления состояний
+' ═══════════════════════════════════════════
+
+enum VehicleState <<enumeration>> {
+    DOCKED
+    NAVIGATING
+    RACING
+    MAINTENANCE
+}
+
+enum PersonState <<enumeration>> {
+    IDLE
+    TRAVELING
+    GOVERNING
+    RESTING
+}
+
+enum GovernmentState <<enumeration>> {
+    ACTIVE
+    IN_TRANSITION
+    DISSOLVED
+}
+
+enum SeaCondition <<enumeration>> {
+    CALM
+    ROUGH
+    STORMY
+}
+
+' ═══════════════════════════════════════════
+'  Классы доменной модели
+' ═══════════════════════════════════════════
+
+class Galaxy {
+    - name : String
+    + getName() : String
+    + addArm(GalacticArm) : void
+    + getArms() : List<GalacticArm>
+}
+
+class GalacticArm {
+    - type : String
+    - opposite : boolean
+    + getType() : String
+    + isOpposite() : boolean
+    + setGalaxy(Galaxy) : void
+    + getGalaxy() : Galaxy
+}
+
+class Star {
+    - name : String
+    + getName() : String
+    + distanceTo(double) : double
+}
+
+class Planet {
+    - name : String
+    + getName() : String
+    + addSea(Sea) : void
+    + getSeas() : List<Sea>
+    + hasSeas() : boolean
+    + setLocalSun(Star) : void
+    + getLocalSun() : Star
+    + setLocation(GalacticArm) : void
+    + getLocation() : GalacticArm
+}
+
+class Sea {
+    - name : String
+    - condition : SeaCondition
+    + getName() : String
+    + getCondition() : SeaCondition
+    + setCondition(SeaCondition) : void
+    + isCalm() : boolean
+    + isDangerous() : boolean
+}
+
+class Government {
+    - name : String
+    - state : GovernmentState
+    + getName() : String
+    + getState() : GovernmentState
+    + hasPresident() : boolean
+    + appointPresident(Person) : void
+    + beginPresidentChange() : void
+    + confirmNewPresident(Person) : void
+    + dissolve() : void
+}
+
+class Person {
+    - name : String
+    - title : String
+    - state : PersonState
+    + getName() : String
+    + getTitle() : String
+    + getState() : PersonState
+    + isPresident() : boolean
+    + govern() : void
+    + stopGoverning() : void
+    + startTravel() : void
+    + arrive() : void
+    + rest() : void
+    + wakeUp() : void
+}
+
+class DeltaCutter {
+    - propulsionType : String
+    - shining : boolean
+    - glistening : boolean
+    - state : VehicleState
+    + getPropulsionType() : String
+    + isShining() : boolean
+    + isGlistening() : boolean
+    + isGleaming() : boolean
+    + getState() : VehicleState
+    + launch() : void
+    + accelerate() : void
+    + decelerate() : void
+    + dock() : void
+    + breakdown() : void
+    + repair() : void
+}
+
+' ═══════════════════════════════════════════
+'  Связи между классами
+' ═══════════════════════════════════════════
+
+Galaxy "1" *--> "1..*" GalacticArm   : содержит >
+
+GalacticArm "1" <--o "0..1" Planet   : расположена в >
+
+Planet "1" *--> "1..*" Sea           : имеет >
+
+Planet "0..1" --> "1" Star           : localSun >
+
+Government "1" --> "0..1" Person     : president >
+
+Person "0..1" --> "0..1" Government  : works for >
+
+Person "1" --> "0..1" DeltaCutter    : владеет >
+
+DeltaCutter "0..1" --> "0..1" Person : owner >
+
+' Связи с перечислениями (состояния)
+DeltaCutter  --> VehicleState   : state
+Person       --> PersonState    : state
+Government   --> GovernmentState: state
+Sea          --> SeaCondition   : condition
+
+' ═══════════════════════════════════════════
+'  Диаграмма состояний DeltaCutter
+' ═══════════════════════════════════════════
+
+class DeltaCutterFSM {
+    [*]         --> DC_DOCKED
+    DC_DOCKED   --> DC_NAVIGATING   : launch()
+    DC_NAVIGATING --> DC_RACING     : accelerate()
+    DC_RACING   --> DC_NAVIGATING   : decelerate()
+    DC_NAVIGATING --> DC_DOCKED     : dock()
+    DC_NAVIGATING --> DC_MAINTENANCE: breakdown()
+    DC_RACING   --> DC_MAINTENANCE  : breakdown()
+    DC_MAINTENANCE --> DC_DOCKED    : repair()
+}
+
+' ═══════════════════════════════════════════
+'  Диаграмма состояний Person
+' ═══════════════════════════════════════════
+
+class PersonFSM {
+    [*]           --> P_IDLE
+    P_IDLE        --> P_GOVERNING   : govern()
+    P_GOVERNING   --> P_IDLE        : stopGoverning()
+    P_IDLE        --> P_TRAVELING   : startTravel()
+    P_GOVERNING   --> P_TRAVELING   : startTravel()
+    P_TRAVELING   --> P_IDLE        : arrive()
+    P_IDLE        --> P_RESTING     : rest()
+    P_GOVERNING   --> P_RESTING     : rest()
+    P_TRAVELING   --> P_RESTING     : rest()
+    P_RESTING     --> P_IDLE        : wakeUp()
+}
+
+' ═══════════════════════════════════════════
+'  Диаграмма состояний Government
+' ═══════════════════════════════════════════
+
+class GovernmentFSM {
+    [*]              --> G_ACTIVE
+    G_ACTIVE         --> G_IN_TRANSITION : beginPresidentChange()
+    G_IN_TRANSITION  --> G_ACTIVE        : confirmNewPresident()
+    G_ACTIVE         --> G_DISSOLVED     : dissolve()
+    G_IN_TRANSITION  --> G_DISSOLVED     : dissolve()
+    G_DISSOLVED      --> [*]
+}
+
+@enduml
+
